@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test.js",
+    "test": "node --test test.js backend/integration.test.js",
     "dev": "npx wrangler@4 dev",
-    "deploy": "npx wrangler@4 deploy"
+    "deploy": "npx wrangler@4 deploy",
+    "start": "node backend/server.ts",
+    "bench": "node backend/load.mjs"
   },
   "repository": "https://github.com/divyansh-dev930/distributed-task-scheduler",
   "description": "Distributed Task Scheduler \u00b7 Leases \u00b7 Priority \u00b7 Recovery",
   "engines": {
-    "node": ">=22"
+    "node": ">=24.12.0"
   }
 }

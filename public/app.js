@@ -128,3 +128,19 @@ setInterval(
   },
   cloud ? 3500 : 900,
 );
+if (cloud && (await (await fetch("./api")).json()).features === "leases") {
+  const panel = document.createElement("article");
+  panel.innerHTML =
+    '<h2>Operations</h2><p>Start a worker from this repository in a separate terminal.</p><pre id="command"></pre><button id="audit">Inspect transitions</button><pre id="events"></pre>';
+  $("app").append(panel);
+  $("command").textContent = "node backend/agent.ts " + room;
+  $("audit").onclick = async () => {
+    $("events").textContent =
+      (await post(room, { op: "audit" }))
+        .map(
+          (e) =>
+            new Date(e.ts).toLocaleTimeString() + " " + e.kind + " " + e.detail,
+        )
+        .join("\n") || "No transitions yet.";
+  };
+}

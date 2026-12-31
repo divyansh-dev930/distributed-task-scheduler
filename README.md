@@ -1,18 +1,42 @@
 # Distributed Task Scheduler
 
-A distributed task queue demo with browser workers, delayed jobs, priority, expiring leases and dead-letter recovery.
+Dispatch delayed jobs to independent workers and inspect the sequence of claims, retries, cancellations and completions.
 
-[Source on GitHub](https://github.com/divyansh-dev930/distributed-task-scheduler)
+![Application walkthrough](docs/system.png)
 
-![Distributed Task Scheduler interface](docs/preview.png)
+## Reproduce the worker race
+
+Start the local API below. In the browser, enqueue a job and copy the command from **Operations** into two separate terminals in this repository. The agents request leases, compute prime counts and submit results. Use **Inspect transitions** to review the last 25 changes. If running Compose instead, use `docker compose up --build --scale worker=2` and open http://127.0.0.1:8080/#0123456789abcdefabcd so both agents use the same room.
+
+The coordinator serializes state changes with SQLite transactions. Workers use jittered polling, and expired leases become eligible again on later requests. An old lease token cannot complete a job after another worker has reclaimed it. A logical result may be accepted once even though computation can repeat. The coordinator verifies prime counts by recomputing them, which limits throughput for CPU-heavy work.
+
+The integration suite races eight clients and restarts the coordinator with a saved queue. The benchmark measures state reads for a one-job room, not jobs completed per second.
+
+## Run the integrated service
+
+Use Node.js 24.12 or newer. There are no application packages to install. Run the commands from the repository root.
+
+```powershell
+npm.cmd test
+npm.cmd run bench
+npm.cmd start
+```
+
+Open http://127.0.0.1:8080/ locally. Inspect /health and /metrics for status and Prometheus-format process counters. Alternatively, run `docker compose up --build` with Docker running. Use one project at a time on port 8080. Docker stores SQLite state on a named volume, separate from the Node application's local.sqlite file.
+
+The TypeScript API uses Node's built-in SQLite with write-ahead logging. All requests in one process share a synchronous connection. Run only on a trusted development machine. Key limitations include a single coordinator and no tenant isolation, public rate controls or global storage cap. The benchmark uses a temporary database, 10 warm-ups and 320 checked requests across eight clients. It reports throughput and p50/p95/p99 latency. Reproduce locally before citing any numbers.
+
+## Browser and Cloudflare edition
+
+The existing Worker deployment is separate. It does not host the Node process, SQLite file or Docker containers. The following sections describe that edition.
 
 ## Try it
 
 Enqueue a prime-count job. Click Claim & drop, open a second worker, wait for the lease and backoff, then click Run one. A count up to 10,000 should return 1,229. Repeat three drops on another job to try Retry.
 
-## Run locally
+## Run the web edition locally
 
-Use Node.js 24 LTS and a current browser. From the directory containing package.json, run the following commands in Windows PowerShell. The first Wrangler run downloads its CLI from npm.
+Use Node.js 24.12 or newer and a current browser. From the directory containing package.json, run the following commands in Windows PowerShell. The first Wrangler run downloads its CLI from npm.
 
 ```powershell
 npm.cmd test
